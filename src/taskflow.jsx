@@ -173,12 +173,55 @@ function Modal({onClose,children,title,maxW=520}){
 function CompleteModal({task,onClose,onSave}){
   const [img,setImg]=useState(null);const [note,setNote]=useState("");const [drag,setDrag]=useState(false);const [err,setErr]=useState("");const [saving,setSaving]=useState(false);
   const ref=useRef();
-  const handleFile=f=>{if(!f?.type?.startsWith("image/")){setErr("יש לבחור קובץ תמונה");return;}const r=new FileReader();r.onload=e=>{setImg(e.target.result);setErr("");};r.readAsDataURL(f);};
+  const handleFile=f=>{
+    if(!f)return;
+    if(!f.type.startsWith("image/")){setErr("יש לבחור קובץ תמונה");return;}
+    const r=new FileReader();
+    r.onload=e=>{setImg(e.target.result);setErr("");};
+    r.onerror=()=>setErr("שגיאה בקריאת הקובץ, נסה שוב");
+    r.readAsDataURL(f);
+  };
   const submit=()=>{if(!img){setErr("⚠️ חובה להעלות תמונת הוכחה!");return;}setSaving(true);setTimeout(()=>{onSave({image_url:img,note});setSaving(false);},900);};
-  return(<Modal title="✅ סימון משימה כבוצעה" onClose={onClose}><div style={{padding:"10px 14px",background:"linear-gradient(135deg,#EEF2FF,#F5F3FF)",borderRadius:12,marginBottom:20}}><p style={{fontWeight:700,fontSize:15,color:"#4F46E5"}}>{task.title}</p></div><label><input ref={ref} type="file" accept="image/*" style={{display:"none"}} onChange={e=>handleFile(e.target.files?.[0])}/><div className={`upload-zone${drag?" drag":""}${img?" has-img":""}`} onDragOver={e=>{e.preventDefault();setDrag(true);}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);handleFile(e.dataTransfer.files[0]);}} onClick={()=>ref.current?.click()}>{img?<div><img src={img} alt="" style={{maxWidth:"100%",maxHeight:190,borderRadius:12,objectFit:"contain"}}/><p style={{color:"#059669",fontWeight:700,fontSize:13,marginTop:10}}>✅ לחץ להחלפה</p></div>:<div><div style={{color:"#A5B4FC",marginBottom:10,display:"flex",justifyContent:"center"}}><I.Upload n={36}/></div><p style={{fontWeight:700,color:"#4F46E5",fontSize:15}}>גרור תמונה לכאן</p><p style={{color:"#94A3B8",fontSize:13,marginTop:5}}>או לחץ לבחירה מהמחשב</p></div>}</div></label>
-  {err&&<div style={{display:"flex",alignItems:"center",gap:7,color:"#DC2626",fontSize:13,background:"#FEF2F2",padding:"10px 14px",borderRadius:10,marginTop:10}}><I.Alert n={14}/>{err}</div>}
-  <div style={{marginTop:14}}><label style={{display:"block",fontSize:13,fontWeight:700,marginBottom:7}}>הערה (אופציונלי)</label><textarea className="input" placeholder="הוסף הערה..." value={note} onChange={e=>setNote(e.target.value)}/></div>
-  <div style={{display:"flex",gap:10,marginTop:18}}><button className="btn btn-success" style={{flex:1,padding:"13px 20px",fontSize:15,borderRadius:12}} onClick={submit} disabled={saving}>{saving?<><I.Spin/>שומר...</>:<><I.Check n={17}/>שמור כבוצע</>}</button><button className="btn btn-ghost" style={{padding:"13px 18px"}} onClick={onClose}>ביטול</button></div></Modal>);
+  return(<Modal title="✅ סימון משימה כבוצעה" onClose={onClose}>
+    <div style={{padding:"10px 14px",background:"linear-gradient(135deg,#EEF2FF,#F5F3FF)",borderRadius:12,marginBottom:20}}>
+      <p style={{fontWeight:700,fontSize:15,color:"#4F46E5"}}>{task.title}</p>
+    </div>
+    <div
+      className={`upload-zone${drag?" drag":""}${img?" has-img":""}`}
+      onDragOver={e=>{e.preventDefault();setDrag(true);}}
+      onDragLeave={()=>setDrag(false)}
+      onDrop={e=>{e.preventDefault();setDrag(false);handleFile(e.dataTransfer.files[0]);}}
+      onClick={()=>{if(ref.current){ref.current.value="";ref.current.click();}}}
+      style={{cursor:"pointer"}}
+    >
+      <input
+        ref={ref}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        style={{display:"none"}}
+        onChange={e=>{const f=e.target.files?.[0];if(f)handleFile(f);}}
+      />
+      {img?(
+        <div>
+          <img src={img} alt="" style={{maxWidth:"100%",maxHeight:200,borderRadius:12,objectFit:"contain"}}/>
+          <p style={{color:"#059669",fontWeight:700,fontSize:13,marginTop:10}}>✅ תמונה נבחרה — לחץ להחלפה</p>
+        </div>
+      ):(
+        <div>
+          <div style={{color:"#A5B4FC",marginBottom:10,display:"flex",justifyContent:"center"}}><I.Upload n={36}/></div>
+          <p style={{fontWeight:700,color:"#4F46E5",fontSize:15}}>📷 לחץ לצלם / לבחור תמונה</p>
+          <p style={{color:"#94A3B8",fontSize:13,marginTop:5}}>PNG • JPG • מכל אפליקציה</p>
+        </div>
+      )}
+    </div>
+    {err&&<div style={{display:"flex",alignItems:"center",gap:7,color:"#DC2626",fontSize:13,background:"#FEF2F2",padding:"10px 14px",borderRadius:10,marginTop:10}}><I.Alert n={14}/>{err}</div>}
+    <div style={{marginTop:14}}><label style={{display:"block",fontSize:13,fontWeight:700,marginBottom:7}}>הערה (אופציונלי)</label><textarea className="input" placeholder="הוסף הערה..." value={note} onChange={e=>setNote(e.target.value)}/></div>
+    <div style={{display:"flex",gap:10,marginTop:18}}>
+      <button className="btn btn-success" style={{flex:1,padding:"13px 20px",fontSize:15,borderRadius:12}} onClick={submit} disabled={saving}>{saving?<><I.Spin/>שומר...</>:<><I.Check n={17}/>שמור כבוצע</>}</button>
+      <button className="btn btn-ghost" style={{padding:"13px 18px"}} onClick={onClose}>ביטול</button>
+    </div>
+  </Modal>);
 }
 
 function Login({users,onLogin}){
@@ -537,7 +580,13 @@ function MobileNav({user,view,setView}){
 }
 
 export default function App(){
-  const [users,setUsers]=useState(INIT_USERS);const [tasks,setTasks]=useState(INIT_TASKS);const [proofs,setProofs]=useState(INIT_PROOFS);
+  const [users,setUsersRaw]=useState(()=>{try{const s=localStorage.getItem("tf_users");return s?JSON.parse(s):INIT_USERS;}catch{return INIT_USERS;}});
+  const [tasks,setTasksRaw]=useState(()=>{try{const s=localStorage.getItem("tf_tasks");return s?JSON.parse(s):INIT_TASKS;}catch{return INIT_TASKS;}});
+  const [proofs,setProofsRaw]=useState(()=>{try{const s=localStorage.getItem("tf_proofs");return s?JSON.parse(s):INIT_PROOFS;}catch{return INIT_PROOFS;}});
+
+  const setUsers=v=>{const next=typeof v==="function"?v(users):v;setUsersRaw(next);try{localStorage.setItem("tf_users",JSON.stringify(next));}catch(e){}};
+  const setTasks=v=>{const next=typeof v==="function"?v(tasks):v;setTasksRaw(next);try{localStorage.setItem("tf_tasks",JSON.stringify(next));}catch(e){}};
+  const setProofs=v=>{const next=typeof v==="function"?v(proofs):v;setProofsRaw(next);try{localStorage.setItem("tf_proofs",JSON.stringify(next));}catch(e){}};
   const [currentUser,setCurrentUser]=useState(null);const [view,setView]=useState(null);
   const {toasts,toast,remove}=useToast();
   const login=user=>{setCurrentUser(user);setView(user.role==="admin"?"overview":"my-tasks");};
